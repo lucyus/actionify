@@ -1,6 +1,6 @@
 {
   "name": "@lucyus/actionify",
-  "version": "0.21.0",
+  "version": "0.21.1",
   "description": "Actionify is a cross-platform Node.js automation library for Windows and Linux, enabling seamless control of the mouse, keyboard, clipboard, screen, windows and sound, with additional features like OCR and more.",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",

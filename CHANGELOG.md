@@ -1,3 +1,8 @@
+## [0.21.1](https://github.com/lucyus/actionify/compare/v0.21.0...v0.21.1) (2026-12-05)
+
+### Documentation
+
+* **@config:** mention Linux support in package description ([54f955a](https://github.com/lucyus/actionify/commit/54f955a08f29f0c4002fa004be795c0c2351f59d))
 ## [0.21.0](https://github.com/lucyus/actionify/compare/v0.20.0...v0.21.0) (2026-11-05)
 
 ### ⚠ BREAKING CHANGES
