@@ -88,6 +88,9 @@ Actionify.filesystem.remove("/path/to/directory");
 
 // Remove a directory only if it is empty
 Actionify.filesystem.remove("/path/to/directory", { recursive: false });
+
+// `delete` is an alias of `remove` and accepts the same options
+Actionify.filesystem.delete("/path/to/file.extension");
 ```
 
 > Note: removal is permanent. By default, a directory is removed with all its contents; set `recursive` to `false` to throw an error instead if it isn't empty. A link is removed without touching its target, and removing a path that doesn't exist throws an error.
