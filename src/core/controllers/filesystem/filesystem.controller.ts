@@ -330,6 +330,9 @@ export class FilesystemController {
    * A directory copy that fails partway, for instance on an existing file, keeps
    * what was already copied.
    *
+   * When copying recursively, links are copied as links pointing to the same
+   * target; on Windows, links to directories become junctions.
+   *
    * @param sourcePath Path to the file or directory to copy.
    * @param destinationPath Path of the copy itself, not of the directory to put
    * it in.
@@ -354,7 +357,7 @@ export class FilesystemController {
     }
     const { recursive = true, overwrite = false } = options;
     if (recursive) {
-      fs.cpSync(sourcePath, destinationPath, { recursive, force: overwrite, errorOnExist: !overwrite });
+      this.#copyWithLinks(sourcePath, destinationPath, { force: overwrite, errorOnExist: !overwrite });
       return;
     }
     fs.copyFileSync(sourcePath, destinationPath, overwrite ? 0 : fs.constants.COPYFILE_EXCL);
@@ -503,20 +506,20 @@ export class FilesystemController {
       if ((error as NodeJS.ErrnoException).code !== "EXDEV") {
         throw error;
       }
-      this.#copyAcrossDevices(source, destination);
+      this.#copyWithLinks(source, destination, { preserveTimestamps: true });
       fs.rmSync(source, { recursive: true });
     }
   }
 
   /**
-   * @description Copy an entry to another drive or mount, recreating its links.
-   * `fs.cpSync` alone would turn Windows junctions into real directories.
+   * @description Recursively copy an entry, recreating its links. `fs.cpSync`
+   * alone would turn nested Windows junctions into real directories.
    */
-  #copyAcrossDevices(source: string, destination: string) {
+  #copyWithLinks(source: string, destination: string, options: fs.CopySyncOptions) {
     const links: string[] = [];
     fs.cpSync(source, destination, {
+      ...options,
       recursive: true,
-      preserveTimestamps: true,
       filter: (entry) => {
         if (!fs.lstatSync(entry).isSymbolicLink()) {
           return true;
@@ -527,9 +530,17 @@ export class FilesystemController {
     });
     for (const link of links) {
       const linkDestination = path.join(destination, path.relative(source, link));
+      // Read before removing, as the destination may be the source itself
+      const target = fs.readlinkSync(link);
       const type = fs.statSync(link, { throwIfNoEntry: false })?.isDirectory() ? "junction" : "file";
-      fs.rmSync(linkDestination, { force: true });
-      fs.symlinkSync(fs.readlinkSync(link), linkDestination, type);
+      if (fs.lstatSync(linkDestination, { throwIfNoEntry: false }) !== undefined) {
+        if (options.force === false) {
+          throw new Error(`Cannot copy '${link}': '${linkDestination}' already exists.`);
+        }
+        fs.rmSync(linkDestination);
+      }
+      fs.mkdirSync(path.dirname(linkDestination), { recursive: true });
+      fs.symlinkSync(target, linkDestination, type);
     }
   }
 
