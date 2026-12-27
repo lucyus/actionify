@@ -3,7 +3,7 @@ import path from "path";
 import stream from "stream";
 import zlib from "zlib";
 import { Inspectable } from "../../../core/utilities";
-import type { FsCopyOptions, FsCreateOptions } from "../../../core/types";
+import type { FsCopyOptions, FsCreateOptions, FsMoveOptions } from "../../../core/types";
 
 /**
  * @description Common filesystem operations.
@@ -361,6 +361,62 @@ export class FilesystemController {
   }
 
   /**
+   * @description Move or rename a file or directory. When moving a directory
+   * onto an existing one, their contents are merged and the source is removed.
+   * Conflicts are checked before anything is moved.
+   *
+   * Moving to another drive or mount copies the source, then deletes it. Links
+   * are recreated as links; on Windows, links to directories become junctions.
+   *
+   * @param sourcePath Path to the file or directory to move.
+   * @param destinationPath New path of the file or directory, not of the
+   * directory to put it in.
+   * @param options Whether to move recursively, and whether to overwrite
+   * existing files.
+   * @throws {TypeError} If `options` is not an object.
+   * @throws {Error} If the destination conflicts with the source.
+   *
+   * ---
+   * @example
+   * // Move or rename a file
+   * Actionify.filesystem.move("/path/to/file.extension", "/path/to/renamed.extension");
+   *
+   * // Move a directory, replacing existing files
+   * Actionify.filesystem.move("/path/to/directory", "/path/to/destination", { overwrite: true });
+   *
+   * // Move a file only if the destination's parent directory exists
+   * Actionify.filesystem.move("/path/to/file.extension", "/path/to/renamed.extension", { recursive: false });
+   */
+  public move(sourcePath: string, destinationPath: string, options: FsMoveOptions = {}) {
+    if (typeof options !== "object" || options === null) {
+      throw new TypeError(`Expected 'options' to be an object, received ${options === null ? "null" : typeof options}.`);
+    }
+    const { recursive = true, overwrite = false } = options;
+    const source = path.resolve(sourcePath);
+    const destination = path.resolve(destinationPath);
+    if (!recursive && fs.lstatSync(source).isDirectory()) {
+      throw new Error(`Cannot move directory '${source}' when 'recursive' is disabled.`);
+    }
+    const relativeDestination = path.relative(source, destination);
+    if (relativeDestination === "") {
+      if (source === destination) {
+        throw new Error(`Cannot move '${source}' onto itself.`);
+      }
+      // Case-only rename on a case-insensitive filesystem
+      fs.renameSync(source, destination);
+      return;
+    }
+    if (relativeDestination.split(path.sep)[0] !== ".." && !path.isAbsolute(relativeDestination)) {
+      throw new Error(`Cannot move '${source}' inside itself.`);
+    }
+    this.#assertMovable(source, destination, overwrite);
+    if (recursive) {
+      fs.mkdirSync(path.dirname(destination), { recursive });
+    }
+    this.#moveEntry(source, destination);
+  }
+
+  /**
    * @description Remove a file or directory.
    *
    * @param filePath Path to a file or directory.
@@ -403,6 +459,78 @@ export class FilesystemController {
     options: fs.WatchOptions = { encoding: "utf-8", recursive: true },
   ): fs.FSWatcher {
     return fs.watch(path, options, callback);
+  }
+
+  /**
+   * @description Throw if moving `source` to `destination` would conflict with
+   * an existing file or directory.
+   */
+  #assertMovable(source: string, destination: string, overwrite: boolean) {
+    const sourceStats = fs.lstatSync(source);
+    const destinationStats = fs.lstatSync(destination, { throwIfNoEntry: false });
+    if (destinationStats === undefined) {
+      return;
+    }
+    if (sourceStats.isDirectory() !== destinationStats.isDirectory()) {
+      throw new Error(`Cannot move '${source}' onto '${destination}': only one of them is a directory.`);
+    }
+    if (sourceStats.isDirectory()) {
+      for (const name of fs.readdirSync(source)) {
+        this.#assertMovable(path.join(source, name), path.join(destination, name), overwrite);
+      }
+    }
+    else if (!overwrite) {
+      throw new Error(`Cannot move '${source}': '${destination}' already exists.`);
+    }
+  }
+
+  /**
+   * @description Move an entry already checked by `#assertMovable`, merging it
+   * into the destination if that is an existing directory.
+   */
+  #moveEntry(source: string, destination: string) {
+    if (fs.lstatSync(destination, { throwIfNoEntry: false })?.isDirectory()) {
+      for (const name of fs.readdirSync(source)) {
+        this.#moveEntry(path.join(source, name), path.join(destination, name));
+      }
+      fs.rmdirSync(source);
+      return;
+    }
+    try {
+      fs.renameSync(source, destination);
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EXDEV") {
+        throw error;
+      }
+      this.#copyAcrossDevices(source, destination);
+      fs.rmSync(source, { recursive: true });
+    }
+  }
+
+  /**
+   * @description Copy an entry to another drive or mount, recreating its links.
+   * `fs.cpSync` alone would turn Windows junctions into real directories.
+   */
+  #copyAcrossDevices(source: string, destination: string) {
+    const links: string[] = [];
+    fs.cpSync(source, destination, {
+      recursive: true,
+      preserveTimestamps: true,
+      filter: (entry) => {
+        if (!fs.lstatSync(entry).isSymbolicLink()) {
+          return true;
+        }
+        links.push(entry);
+        return false;
+      },
+    });
+    for (const link of links) {
+      const linkDestination = path.join(destination, path.relative(source, link));
+      const type = fs.statSync(link, { throwIfNoEntry: false })?.isDirectory() ? "junction" : "file";
+      fs.rmSync(linkDestination, { force: true });
+      fs.symlinkSync(fs.readlinkSync(link), linkDestination, type);
+    }
   }
 
   /**
