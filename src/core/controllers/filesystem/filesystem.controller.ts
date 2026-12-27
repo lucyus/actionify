@@ -426,7 +426,7 @@ export class FilesystemController {
 
   /**
    * @description Permanently remove a file or directory. A link is removed
-   * without touching its target.
+   * without touching its target. `delete` is an alias of this method.
    *
    * @param filePath Path to a file or directory.
    * @param options Whether to remove directories with their contents.
@@ -460,6 +460,29 @@ export class FilesystemController {
       return;
     }
     fs.rmSync(entryPath, { recursive });
+  }
+
+  /**
+   * @description Alias of `remove`: permanently delete a file or directory.
+   *
+   * @param filePath Path to a file or directory.
+   * @param options Whether to delete directories with their contents.
+   * @throws {TypeError} If `options` is not an object.
+   * @throws {Error} If the path does not exist.
+   *
+   * ---
+   * @example
+   * // Delete a file
+   * Actionify.filesystem.delete("/path/to/file.extension");
+   *
+   * // Delete a directory and its contents
+   * Actionify.filesystem.delete("/path/to/directory");
+   *
+   * // Delete a directory only if it is empty
+   * Actionify.filesystem.delete("/path/to/directory", { recursive: false });
+   */
+  public delete(filePath: string, options: FsRemoveOptions = {}) {
+    this.remove(filePath, options);
   }
 
   /**
