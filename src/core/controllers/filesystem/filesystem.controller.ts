@@ -3,7 +3,12 @@ import path from "path";
 import stream from "stream";
 import zlib from "zlib";
 import { Inspectable } from "../../../core/utilities";
-import type { FsCopyOptions, FsCreateOptions, FsMoveOptions } from "../../../core/types";
+import type {
+  FsCopyOptions,
+  FsCreateOptions,
+  FsMoveOptions,
+  FsRemoveOptions,
+} from "../../../core/types";
 
 /**
  * @description Common filesystem operations.
@@ -420,20 +425,41 @@ export class FilesystemController {
   }
 
   /**
-   * @description Remove a file or directory.
+   * @description Permanently remove a file or directory. A link is removed
+   * without touching its target.
    *
    * @param filePath Path to a file or directory.
+   * @param options Whether to remove directories with their contents.
+   * @throws {TypeError} If `options` is not an object.
+   * @throws {Error} If the path does not exist.
    *
    * ---
    * @example
    * // Remove a file
    * Actionify.filesystem.remove("/path/to/file.extension");
    *
-   * // Remove a directory
+   * // Remove a directory and its contents
    * Actionify.filesystem.remove("/path/to/directory");
+   *
+   * // Remove a directory only if it is empty
+   * Actionify.filesystem.remove("/path/to/directory", { recursive: false });
    */
-  public remove(filePath: string) {
-    fs.rmSync(filePath);
+  public remove(filePath: string, options: FsRemoveOptions = {}) {
+    if (typeof options !== "object" || options === null) {
+      throw new TypeError(`Expected 'options' to be an object, received ${options === null ? "null" : typeof options}.`);
+    }
+    const { recursive = true } = options;
+    // On Linux, a link written as 'link/' or 'link/.' stands for its target,
+    // whose contents would be removed
+    const trailingSeparators = process.platform === "win32" ? /(?<=[^/\\:])(?:[/\\]+\.?)+$/ : /(?<=[^/])(?:\/+\.?)+$/;
+    const trimmedPath = filePath.replace(trailingSeparators, "");
+    const isLink = fs.lstatSync(trimmedPath, { throwIfNoEntry: false })?.isSymbolicLink() === true;
+    const entryPath = isLink ? trimmedPath : filePath;
+    if (!recursive && fs.lstatSync(entryPath).isDirectory()) {
+      fs.rmdirSync(entryPath);
+      return;
+    }
+    fs.rmSync(entryPath, { recursive });
   }
 
   /**
