@@ -122,7 +122,7 @@ Actionify.filesystem.copy("/path/to/directory", "/path/to/copy", { overwrite: tr
 Actionify.filesystem.copy("/path/to/file.extension", "/path/to/copy.extension", { recursive: false });
 ```
 
-> Note: the destination is the path of the copy itself, not of the directory to put it in. By default, directories are copied with their contents (merged into the destination if it already exists), missing parent directories are created, and copying onto an existing file throws an error. A directory copy that fails partway keeps what was already copied.
+> Note: the destination is the path of the copy itself, not of the directory to put it in. By default, directories are copied with their contents (merged into the destination if it already exists), missing parent directories are created, and copying onto an existing file throws an error. A directory copy that fails partway keeps what was already copied. When copying recursively, links are copied as links pointing to the same target, so editing through a copied link changes the original; on Windows, links to directories become junctions.
 
 ### 1.8. Move or rename a file or directory
 
