@@ -124,6 +124,25 @@ Actionify.filesystem.copy("/path/to/file.extension", "/path/to/copy.extension", 
 
 > Note: the destination is the path of the copy itself, not of the directory to put it in. By default, directories are copied with their contents (merged into the destination if it already exists), missing parent directories are created, and copying onto an existing file throws an error. A directory copy that fails partway keeps what was already copied.
 
+### 1.8. Move or rename a file or directory
+
+```js
+const { Actionify } = require("@lucyus/actionify");
+
+// Move or rename a file
+Actionify.filesystem.move("/path/to/file.extension", "/path/to/renamed.extension");
+
+// Move a directory, replacing existing files
+Actionify.filesystem.move("/path/to/directory", "/path/to/destination", { overwrite: true });
+
+// Move a file only if the destination's parent directory exists
+Actionify.filesystem.move("/path/to/file.extension", "/path/to/renamed.extension", { recursive: false });
+```
+
+> Note: the destination is the new path of the file or directory, not of the directory to put it in. By default, missing parent directories are created, moving onto an existing file throws an error, and moving a directory onto an existing one merges their contents. Conflicts are checked before anything is moved.
+
+> Note: moving to another drive or mount copies the source, then deletes it, which is slower and not atomic. Links are recreated as links; on Windows, links to directories become junctions.
+
 
 ## 2. File Verification
 
