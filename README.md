@@ -181,6 +181,7 @@ You are now ready to use Actionify! 🎉
     * [1.6. Watch a file or directory](./docs/FILESYSTEM.md#16-watch-a-file-or-directory)
     * [1.7. Copy a file or directory](./docs/FILESYSTEM.md#17-copy-a-file-or-directory)
     * [1.8. Move or rename a file or directory](./docs/FILESYSTEM.md#18-move-or-rename-a-file-or-directory)
+    * [1.9. List a directory or file](./docs/FILESYSTEM.md#19-list-a-directory-or-file)
   * [2. File Verification](./docs/FILESYSTEM.md#2-file-verification)
     * [2.1. Check if a file exists](./docs/FILESYSTEM.md#21-check-if-a-file-exists)
     * [2.2. Check if a file is readable](./docs/FILESYSTEM.md#22-check-if-a-file-is-readable)

@@ -151,6 +151,27 @@ Actionify.filesystem.move("/path/to/file.extension", "/path/to/renamed.extension
 
 > Note: moving to another drive or mount copies the source, then deletes it, which is slower and not atomic. Links are recreated as links; on Windows, links to directories become junctions.
 
+### 1.9. List a directory or file
+
+```js
+const { Actionify } = require("@lucyus/actionify");
+
+// List everything in a directory
+const entries = Actionify.filesystem.list("/path/to/directory");
+const filePaths = entries.filter((entry) => entry.isFile()).map((entry) => entry.path);
+
+// List only the direct entries of a directory
+const directEntries = Actionify.filesystem.list("/path/to/directory", { recursive: false });
+
+// Get the stats of a file
+const [ file ] = Actionify.filesystem.list("/path/to/file.extension");
+console.log(file.size, file.mtime);
+```
+
+> Note: each entry is the [Stats](https://nodejs.org/api/fs.html#class-fsstats) of a file, directory or link, with its absolute `path`. Links inside the directory are listed but not followed. Each directory comes before its contents, and siblings are sorted by name.
+
+> Note: the listing fails as a whole if any entry cannot be read, for instance a locked system file at the root of a Windows drive, or a protected subdirectory.
+
 
 ## 2. File Verification
 
