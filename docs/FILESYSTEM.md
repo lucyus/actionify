@@ -15,8 +15,13 @@ const { Actionify } = require("@lucyus/actionify");
 Actionify.filesystem.create("/path/to/file.extension");
 
 // Create a directory
-Actionify.filesystem.create("/path/to/directory", true);
+Actionify.filesystem.create("/path/to/directory", { isDirectory: true });
+
+// Fail if the parent directory is missing
+Actionify.filesystem.create("/path/to/file.extension", { recursive: false });
 ```
+
+> Note: missing parent directories are created by default, and creating a directory that already exists does nothing. Set `recursive` to `false` to throw an error in both cases instead. An existing file is overwritten with empty content.
 
 ### 1.2. Read a file
 
