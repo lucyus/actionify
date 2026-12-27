@@ -107,6 +107,23 @@ const directoryWatcher = Actionify.filesystem.watch("/path/to/directory", (event
 
 > See also: [FSWatcher](https://nodejs.org/docs/latest/api/fs.html#class-fsfswatcher)
 
+### 1.7. Copy a file or directory
+
+```js
+const { Actionify } = require("@lucyus/actionify");
+
+// Copy a file
+Actionify.filesystem.copy("/path/to/file.extension", "/path/to/copy.extension");
+
+// Copy a directory and its contents, replacing existing files
+Actionify.filesystem.copy("/path/to/directory", "/path/to/copy", { overwrite: true });
+
+// Copy a file only if the destination's parent directory exists
+Actionify.filesystem.copy("/path/to/file.extension", "/path/to/copy.extension", { recursive: false });
+```
+
+> Note: the destination is the path of the copy itself, not of the directory to put it in. By default, directories are copied with their contents (merged into the destination if it already exists), missing parent directories are created, and copying onto an existing file throws an error. A directory copy that fails partway keeps what was already copied.
+
 
 ## 2. File Verification
 
