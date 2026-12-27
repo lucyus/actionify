@@ -1,3 +1,43 @@
+## [0.22.0](https://github.com/lucyus/actionify/compare/v0.21.1...v0.22.0) (2026-12-27)
+
+### ⚠ BREAKING CHANGES
+
+* **@core/controllers:** removing a directory no longer throws. It permanently removes
+the directory and its contents. Use { recursive: false } to only remove empty
+directories.
+* **@core/controllers:** the second argument is now a 'FsCreateOptions' object, so
+create(path, true) becomes create(path, { isDirectory: true }). Missing parent
+directories are created by default, and creating an existing directory no
+longer throws.
+
+### Features
+
+* **@core/controllers:** add 'Actionify.filesystem.copy()' ([fb76feb](https://github.com/lucyus/actionify/commit/fb76feb702b22b2ffd73ecf1cb98bbea89e7cca1))
+* **@core/controllers:** add 'Actionify.filesystem.delete()' as an alias of 'remove()' ([3608c9d](https://github.com/lucyus/actionify/commit/3608c9dfba96faf467fbc6dd2223b4d1cd3dc7f4))
+* **@core/controllers:** add 'Actionify.filesystem.list()' ([046ae61](https://github.com/lucyus/actionify/commit/046ae615c4ac8f6467afa6afae8f9b728d07de45))
+* **@core/controllers:** add 'Actionify.filesystem.move()' ([ed7c914](https://github.com/lucyus/actionify/commit/ed7c914e29423507dbef9fe8532754e5fc2f7af0))
+* **@core/controllers:** take an options object in 'Actionify.filesystem.create()' and create missing parent directories ([095acff](https://github.com/lucyus/actionify/commit/095acff443d59f9face6a764ab3bc8b03fcbdfd5))
+* **@core/types:** add 'FsCopyOptions' type ([3a821a7](https://github.com/lucyus/actionify/commit/3a821a7d605f7d98ea1cdf7898622fb33cefb69b))
+* **@core/types:** add 'FsCreateOptions' type ([b63ed2f](https://github.com/lucyus/actionify/commit/b63ed2ff00c6c5813cd63a04d80cf85d830a0248))
+* **@core/types:** add 'FsListOptions' and 'FsListEntry' types ([6891012](https://github.com/lucyus/actionify/commit/6891012108567aebe1824c5939a6afba67649c1a))
+* **@core/types:** add 'FsMoveOptions' type ([7adc328](https://github.com/lucyus/actionify/commit/7adc328f615f21e40c603a6b5c5ae7fb08eeab0f))
+* **@core/types:** add 'FsRemoveOptions' type ([28cf99f](https://github.com/lucyus/actionify/commit/28cf99faac94f49fd86e7fd84cc037709981b2c1))
+
+### Bug Fixes
+
+* **@config:** propagate the exit code in the 'execute' script ([58c1593](https://github.com/lucyus/actionify/commit/58c1593bfd971167896388a98b13aef30ee2203a))
+* **@core/controllers:** delete directories with 'Actionify.filesystem.remove()' ([177a5e8](https://github.com/lucyus/actionify/commit/177a5e881546c41a133d7b286ea4a3cbbedeb007))
+* **@core/controllers:** keep links as links in 'Actionify.filesystem.copy()' ([5b122c3](https://github.com/lucyus/actionify/commit/5b122c3f8afbd27d353267dad5fa90e94f2b082c))
+
+### Documentation
+
+* **@docs/filesystem:** specify 'Actionify.filesystem.copy()' usage ([1a89e25](https://github.com/lucyus/actionify/commit/1a89e256e8bb4ffc1843934e2ca45a61dec8da98))
+* **@docs/filesystem:** specify 'Actionify.filesystem.create()' options usage ([e5b0023](https://github.com/lucyus/actionify/commit/e5b0023a31772af4a705bbac8cb62a83e4165767))
+* **@docs/filesystem:** specify 'Actionify.filesystem.delete()' usage ([905fa88](https://github.com/lucyus/actionify/commit/905fa8887e3df6aa90fe95c38f6b743cf9af730b))
+* **@docs/filesystem:** specify 'Actionify.filesystem.list()' usage ([00d5a19](https://github.com/lucyus/actionify/commit/00d5a1914742d563b768c56c1a337fa5f9cae6ed))
+* **@docs/filesystem:** specify 'Actionify.filesystem.move()' usage ([0476990](https://github.com/lucyus/actionify/commit/04769900d619e48593183545b1b7299f15afe2b9))
+* **@docs/filesystem:** specify 'recursive' option usage of 'Actionify.filesystem.remove()' ([26778a3](https://github.com/lucyus/actionify/commit/26778a3c0c463052ad709aa8dfeb8c3ade682703))
+* **@docs/filesystem:** specify link handling of 'Actionify.filesystem.copy()' ([fb89348](https://github.com/lucyus/actionify/commit/fb89348721c31d88d8969b6fc71e5fe2a7f0c144))
 ## [0.21.1](https://github.com/lucyus/actionify/compare/v0.21.0...v0.21.1) (2026-12-05)
 
 ### Documentation
