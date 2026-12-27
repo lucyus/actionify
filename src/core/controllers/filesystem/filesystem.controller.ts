@@ -3,7 +3,7 @@ import path from "path";
 import stream from "stream";
 import zlib from "zlib";
 import { Inspectable } from "../../../core/utilities";
-import type { FsCreateOptions } from "../../../core/types";
+import type { FsCopyOptions, FsCreateOptions } from "../../../core/types";
 
 /**
  * @description Common filesystem operations.
@@ -321,6 +321,43 @@ export class FilesystemController {
       fs.mkdirSync(path.dirname(filePath), { recursive });
     }
     this.write(filePath, "");
+  }
+
+  /**
+   * @description Copy a file or directory. When copying a directory onto an
+   * existing one, their contents are merged.
+   *
+   * A directory copy that fails partway, for instance on an existing file, keeps
+   * what was already copied.
+   *
+   * @param sourcePath Path to the file or directory to copy.
+   * @param destinationPath Path of the copy itself, not of the directory to put
+   * it in.
+   * @param options Whether to copy recursively, and whether to overwrite
+   * existing files.
+   * @throws {TypeError} If `options` is not an object.
+   *
+   * ---
+   * @example
+   * // Copy a file
+   * Actionify.filesystem.copy("/path/to/file.extension", "/path/to/copy.extension");
+   *
+   * // Copy a directory, replacing existing files
+   * Actionify.filesystem.copy("/path/to/directory", "/path/to/copy", { overwrite: true });
+   *
+   * // Copy a file only if the destination's parent directory exists
+   * Actionify.filesystem.copy("/path/to/file.extension", "/path/to/copy.extension", { recursive: false });
+   */
+  public copy(sourcePath: string, destinationPath: string, options: FsCopyOptions = {}) {
+    if (typeof options !== "object" || options === null) {
+      throw new TypeError(`Expected 'options' to be an object, received ${options === null ? "null" : typeof options}.`);
+    }
+    const { recursive = true, overwrite = false } = options;
+    if (recursive) {
+      fs.cpSync(sourcePath, destinationPath, { recursive, force: overwrite, errorOnExist: !overwrite });
+      return;
+    }
+    fs.copyFileSync(sourcePath, destinationPath, overwrite ? 0 : fs.constants.COPYFILE_EXCL);
   }
 
   /**
