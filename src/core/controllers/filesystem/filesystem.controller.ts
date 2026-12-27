@@ -3,6 +3,7 @@ import path from "path";
 import stream from "stream";
 import zlib from "zlib";
 import { Inspectable } from "../../../core/utilities";
+import type { FsCreateOptions } from "../../../core/types";
 
 /**
  * @description Common filesystem operations.
@@ -288,10 +289,13 @@ export class FilesystemController {
   }
 
   /**
-   * @description Create a file or directory.
+   * @description Create a file or directory. An existing file is overwritten
+   * with empty content.
    *
    * @param filePath Path to a file or directory.
-   * @param isDirectory Whether the file is a directory.
+   * @param options Whether to create a directory, and whether to create missing
+   * parent directories too.
+   * @throws {TypeError} If `options` is not an object.
    *
    * ---
    * @example
@@ -299,12 +303,22 @@ export class FilesystemController {
    * Actionify.filesystem.create("/path/to/file.extension");
    *
    * // Create a directory
-   * Actionify.filesystem.create("/path/to/directory", true);
+   * Actionify.filesystem.create("/path/to/directory", { isDirectory: true });
+   *
+   * // Fail if the parent directory is missing
+   * Actionify.filesystem.create("/path/to/file.extension", { recursive: false });
    */
-  public create(filePath: string, isDirectory: boolean = false) {
+  public create(filePath: string, options: FsCreateOptions = {}) {
+    if (typeof options !== "object" || options === null) {
+      throw new TypeError(`Expected 'options' to be an object, received ${options === null ? "null" : typeof options}.`);
+    }
+    const { isDirectory = false, recursive = true } = options;
     if (isDirectory) {
-      fs.mkdirSync(filePath);
+      fs.mkdirSync(filePath, { recursive });
       return;
+    }
+    if (recursive) {
+      fs.mkdirSync(path.dirname(filePath), { recursive });
     }
     this.write(filePath, "");
   }
