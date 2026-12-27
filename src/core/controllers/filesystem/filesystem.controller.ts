@@ -6,6 +6,8 @@ import { Inspectable } from "../../../core/utilities";
 import type {
   FsCopyOptions,
   FsCreateOptions,
+  FsListEntry,
+  FsListOptions,
   FsMoveOptions,
   FsRemoveOptions,
 } from "../../../core/types";
@@ -486,6 +488,45 @@ export class FilesystemController {
   }
 
   /**
+   * @description List the files, directories and links of a directory, along
+   * with their stats. Links inside the directory are not followed. Each
+   * directory comes before its contents, and siblings are sorted by name.
+   *
+   * The listing fails as a whole if any entry cannot be read, for instance a
+   * locked system file at the root of a Windows drive.
+   *
+   * @param filePath Path to a directory or file. A file is listed on its own.
+   * @param options Whether to list the contents of subdirectories too.
+   * @returns The {@link https://nodejs.org/api/fs.html#class-fsstats Stats} of
+   * each entry, with its absolute `path`.
+   * @throws {TypeError} If `options` is not an object.
+   * @throws {Error} If the path does not exist, or an entry cannot be read.
+   *
+   * ---
+   * @example
+   * // List everything in a directory
+   * const entries = Actionify.filesystem.list("/path/to/directory");
+   * const filePaths = entries.filter((entry) => entry.isFile()).map((entry) => entry.path);
+   *
+   * // List only the direct entries of a directory
+   * const directEntries = Actionify.filesystem.list("/path/to/directory", { recursive: false });
+   *
+   * // Get the stats of a file
+   * const [ file ] = Actionify.filesystem.list("/path/to/file.extension");
+   */
+  public list(filePath: string, options: FsListOptions = {}): FsListEntry[] {
+    if (typeof options !== "object" || options === null) {
+      throw new TypeError(`Expected 'options' to be an object, received ${options === null ? "null" : typeof options}.`);
+    }
+    const { recursive = true } = options;
+    const absolutePath = path.resolve(filePath);
+    if (fs.statSync(absolutePath, { throwIfNoEntry: false })?.isDirectory()) {
+      return this.#listDirectory(absolutePath, recursive);
+    }
+    return [ this.#toListEntry(absolutePath) ];
+  }
+
+  /**
    * @description Watch a file or directory for changes.
    *
    * @param path The file or directory path to watch.
@@ -591,6 +632,27 @@ export class FilesystemController {
       fs.mkdirSync(path.dirname(linkDestination), { recursive: true });
       fs.symlinkSync(target, linkDestination, type);
     }
+  }
+
+  /**
+   * @description List the entries of a directory. Node's own `recursive` option
+   * of `fs.readdirSync` requires Node.js 18.17.
+   */
+  #listDirectory(directoryPath: string, recursive: boolean): FsListEntry[] {
+    return fs.readdirSync(directoryPath).sort().flatMap((name) => {
+      const entry = this.#toListEntry(path.join(directoryPath, name));
+      return (recursive && entry.isDirectory())
+        ? [ entry, ...this.#listDirectory(entry.path, recursive) ]
+        : [ entry ]
+      ;
+    });
+  }
+
+  /**
+   * @description Get the stats of a file, directory or link, along with its path.
+   */
+  #toListEntry(absolutePath: string): FsListEntry {
+    return Object.assign(fs.lstatSync(absolutePath), { path: absolutePath });
   }
 
   /**
