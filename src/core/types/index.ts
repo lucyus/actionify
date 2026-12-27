@@ -1,5 +1,6 @@
 export * from './color';
 export * from './event';
+export * from './filesystem';
 export * from './ignore-whitespace';
 export * from './key';
 export * from './key-code';
