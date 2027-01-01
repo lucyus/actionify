@@ -1,3 +1,8 @@
+## [0.22.1](https://github.com/lucyus/actionify/compare/v0.22.0...v0.22.1) (2027-01-01)
+
+### Miscellaneous Chores
+
+* **license:** update copyright year to 2027 ([e5d7567](https://github.com/lucyus/actionify/commit/e5d75677b1cacdd3208031cf180ca3e104590f3b))
 ## [0.22.0](https://github.com/lucyus/actionify/compare/v0.21.1...v0.22.0) (2026-12-27)
 
 ### ⚠ BREAKING CHANGES
